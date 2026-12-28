@@ -5,6 +5,7 @@
 #include <time.h>
 #include <math.h>
 #include <GxEPD2_BW.h>
+#include <Fonts/FreeSans9pt7b.h>
 #include <Fonts/FreeSansBold9pt7b.h>
 #include <Fonts/FreeSansBold12pt7b.h>
 #include <Fonts/FreeSansBold18pt7b.h>
@@ -1303,48 +1304,49 @@ void tekenKop(const String& titel) {
 }
 
 void tekenWindroos(int x, int y, int graden) {
-  const int straal = 36;
+  const int straal = 34;
   display.drawCircle(x, y, straal, GxEPD_BLACK);
   display.drawCircle(x, y, straal - 1, GxEPD_BLACK);
-  display.drawCircle(x, y, straal - 8, GxEPD_BLACK);
-  for (int i = 0; i < 16; i++) {
-    float hoek = i * PI / 8.0 - PI / 2.0;
-    int binnen = (i % 4 == 0) ? straal - 10 : (i % 2 == 0 ? straal - 6 : straal - 4);
+  for (int i = 0; i < 8; i++) {
+    float hoek = i * PI / 4.0 - PI / 2.0;
+    int binnen = (i % 2 == 0) ? straal - 9 : straal - 5;
+    int buiten = straal - 2;
     display.drawLine(x + cos(hoek) * binnen, y + sin(hoek) * binnen,
-                     x + cos(hoek) * straal, y + sin(hoek) * straal, GxEPD_BLACK);
+                     x + cos(hoek) * buiten, y + sin(hoek) * buiten, GxEPD_BLACK);
+    if (i % 2 == 0) {
+      display.drawLine(x + cos(hoek) * binnen + 1, y + sin(hoek) * binnen,
+                       x + cos(hoek) * buiten + 1, y + sin(hoek) * buiten, GxEPD_BLACK);
+    }
   }
 
   display.setFont(&FreeSansBold9pt7b);
-  display.setCursor(x - 4, y - straal - 6);
+  display.setCursor(x - 4, y - straal - 10);
   display.print("N");
-  display.setCursor(x - 3, y + straal + 16);
+  display.setCursor(x - 3, y + straal + 18);
   display.print("Z");
-  display.setCursor(x + straal + 6, y + 5);
+  display.setCursor(x + straal + 12, y + 5);
   display.print("O");
-  display.setCursor(x - straal - 16, y + 5);
-  display.print("W");
+  printRechts("W", x - straal - 12, y + 5);
 
-  // Windrichting is waar de wind vandaan komt; de pijl wijst waar de wind naartoe waait.
+  // De pijl wijst waar de wind naartoe waait.
   float rad = ((graden + 180) % 360 - 90) * PI / 180.0;
-  int puntX = x + cos(rad) * 24;
-  int puntY = y + sin(rad) * 24;
-  int staartX = x - cos(rad) * 16;
-  int staartY = y - sin(rad) * 16;
+  float c = cos(rad);
+  float s = sin(rad);
+  float px = -s;
+  float py = c;
+  int staartX = x - c * 16;
+  int staartY = y - s * 16;
+  int nekX = x + c * 8;
+  int nekY = y + s * 8;
+  int puntX = x + c * 22;
+  int puntY = y + s * 22;
+  display.drawLine(staartX, staartY, nekX, nekY, GxEPD_BLACK);
+  display.drawLine(staartX + 1, staartY, nekX + 1, nekY, GxEPD_BLACK);
+  display.drawLine(staartX, staartY + 1, nekX, nekY + 1, GxEPD_BLACK);
   display.fillTriangle(puntX, puntY,
-                       x - sin(rad) * 5, y + cos(rad) * 5,
-                       x + sin(rad) * 5, y - cos(rad) * 5,
+                       nekX + px * 7, nekY + py * 7,
+                       nekX - px * 7, nekY - py * 7,
                        GxEPD_BLACK);
-  display.drawLine(staartX, staartY, x, y, GxEPD_BLACK);
-  display.drawLine(staartX + 1, staartY, x + 1, y, GxEPD_BLACK);
-  display.fillTriangle(staartX, staartY,
-                       x - sin(rad) * 4, y + cos(rad) * 4,
-                       x + sin(rad) * 4, y - cos(rad) * 4,
-                       GxEPD_WHITE);
-  display.drawTriangle(staartX, staartY,
-                       x - sin(rad) * 4, y + cos(rad) * 4,
-                       x + sin(rad) * 4, y - cos(rad) * 4,
-                       GxEPD_BLACK);
-  display.fillCircle(x, y, 2, GxEPD_BLACK);
 }
 
 void tekenWeer() {
@@ -1411,7 +1413,7 @@ void tekenWeer() {
   display.setCursor(tempX + tempBreedte + 16, 72);
   display.print("C");
 
-  display.setFont(&FreeSansBold9pt7b);
+  display.setFont(&FreeSans9pt7b);
   String onder = "Gevoel " + eenDecimaal(gevoel) + " C    Vocht " + vocht + "%";
   display.getTextBounds(onder, 0, 94, &x1, &y1, &w, &h);
   display.setCursor(396 - (int)w / 2, 94);
@@ -1424,18 +1426,15 @@ void tekenWeer() {
   display.setCursor(396 - (int)w / 2, 246);
   display.print(weerTekst);
 
-  display.setFont(&FreeSansBold9pt7b);
-  display.setCursor(546, 52);
-  display.print("WIND");
   display.setFont(&FreeSansBold18pt7b);
-  display.setCursor(546, 80);
+  display.setCursor(546, 68);
   display.print(String(windkracht(wind.toFloat())) + " Bft");
-  display.setFont(&FreeSansBold9pt7b);
-  display.setCursor(546, 100);
+  display.setFont(&FreeSans9pt7b);
+  display.setCursor(546, 90);
   display.print(windNaam(windGraden.toInt()) + "  " + eenDecimaal(wind) + " km/u");
-  display.setCursor(546, 118);
+  display.setCursor(546, 108);
   display.print(windVoluit(windGraden.toInt()));
-  tekenWindroos(658, 188, windGraden.toInt());
+  tekenWindroos(664, 188, windGraden.toInt());
 }
 
 void tekenStand() {
