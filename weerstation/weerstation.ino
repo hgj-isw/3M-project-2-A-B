@@ -1313,9 +1313,16 @@ void roosPunt(int x, int y, float c, float s, float px, float py, float langs, f
   uitY = lround(y + s * langs + py * zij);
 }
 
+void roosLijn(int x, int y, float c, float s, float px, float py, float aLangs, float aZij, float bLangs, float bZij) {
+  int x1, y1, x2, y2;
+  roosPunt(x, y, c, s, px, py, aLangs, aZij, x1, y1);
+  roosPunt(x, y, c, s, px, py, bLangs, bZij, x2, y2);
+  display.drawLine(x1, y1, x2, y2, GxEPD_BLACK);
+}
+
 void tekenWindroos(int x, int y, int graden) {
-  const int buiten = 36;
-  const int binnen = 27;
+  const int buiten = 42;
+  const int binnen = 31;
   display.drawCircle(x, y, buiten, GxEPD_BLACK);
   display.drawCircle(x, y, buiten - 1, GxEPD_BLACK);
   display.drawCircle(x, y, binnen, GxEPD_BLACK);
@@ -1324,16 +1331,23 @@ void tekenWindroos(int x, int y, int graden) {
     float hoek = i * PI / 18.0 - PI / 2.0;
     bool hoofd = (i % 9 == 0);
     bool tussen = (i % 3 == 0);
-    int van = hoofd ? binnen - 3 : (tussen ? binnen + 1 : buiten - 5);
-    int tot = buiten - 2;
-    display.drawLine(x + cos(hoek) * van, y + sin(hoek) * van,
-                     x + cos(hoek) * tot, y + sin(hoek) * tot, GxEPD_BLACK);
+    int van = hoofd ? binnen - 5 : (tussen ? binnen : binnen + 2);
+    int tot = hoofd ? buiten : (tussen ? buiten - 1 : buiten - 2);
+    int x1 = lround(x + cos(hoek) * van);
+    int y1 = lround(y + sin(hoek) * van);
+    int x2 = lround(x + cos(hoek) * tot);
+    int y2 = lround(y + sin(hoek) * tot);
+    display.drawLine(x1, y1, x2, y2, GxEPD_BLACK);
+    if (hoofd) {
+      if (fabs(cos(hoek)) < 0.4) display.drawLine(x1 + 1, y1, x2 + 1, y2, GxEPD_BLACK);
+      else display.drawLine(x1, y1 + 1, x2, y2 + 1, GxEPD_BLACK);
+    }
   }
 
   display.setFont(&FreeSansBold9pt7b);
-  display.setCursor(x - 4, y - buiten - 10);
+  display.setCursor(x - 4, y - buiten - 8);
   display.print("N");
-  display.setCursor(x - 3, y + buiten + 18);
+  display.setCursor(x - 3, y + buiten + 16);
   display.print("Z");
   display.setCursor(x + buiten + 12, y + 5);
   display.print("O");
@@ -1345,35 +1359,31 @@ void tekenWindroos(int x, int y, int graden) {
   float s = sin(rad);
   float px = -s;
   float py = c;
-  int x1, y1, x2, y2, x3, y3;
+  int x1, y1, x2, y2;
 
   roosPunt(x, y, c, s, px, py, -16, 0, x1, y1);
-  roosPunt(x, y, c, s, px, py, 12, 0, x2, y2);
+  roosPunt(x, y, c, s, px, py, 11, 0, x2, y2);
   display.drawLine(x1, y1, x2, y2, GxEPD_BLACK);
-  display.drawLine(x1, y1 + 1, x2, y2 + 1, GxEPD_BLACK);
+  int ox = (fabs(px) >= fabs(py)) ? (px >= 0 ? 1 : -1) : 0;
+  int oy = (fabs(py) > fabs(px)) ? (py >= 0 ? 1 : -1) : 0;
+  display.drawLine(x1 + ox, y1 + oy, x2 + ox, y2 + oy, GxEPD_BLACK);
 
-  roosPunt(x, y, c, s, px, py, 24, 0, x1, y1);
-  roosPunt(x, y, c, s, px, py, 11, 6, x2, y2);
-  roosPunt(x, y, c, s, px, py, 11, -6, x3, y3);
-  display.drawLine(x1, y1, x2, y2, GxEPD_BLACK);
-  display.drawLine(x1, y1, x3, y3, GxEPD_BLACK);
-  display.drawLine(x2, y2, x3, y3, GxEPD_BLACK);
+  roosLijn(x, y, c, s, px, py, 25, 0, 10, 7.5);
+  roosLijn(x, y, c, s, px, py, 25, 0, 10, -7.5);
+  roosLijn(x, y, c, s, px, py, 10, 7.5, 10, -7.5);
+  roosLijn(x, y, c, s, px, py, 24, 0, 10, 6.6);
+  roosLijn(x, y, c, s, px, py, 24, 0, 10, -6.6);
 
-  roosPunt(x, y, c, s, px, py, -8, 1, x1, y1);
-  roosPunt(x, y, c, s, px, py, -18, 7, x2, y2);
-  display.drawLine(x1, y1, x2, y2, GxEPD_BLACK);
-  roosPunt(x, y, c, s, px, py, -12, 1, x1, y1);
-  roosPunt(x, y, c, s, px, py, -20, 8, x2, y2);
-  display.drawLine(x1, y1, x2, y2, GxEPD_BLACK);
-  roosPunt(x, y, c, s, px, py, -8, -1, x1, y1);
-  roosPunt(x, y, c, s, px, py, -18, -7, x2, y2);
-  display.drawLine(x1, y1, x2, y2, GxEPD_BLACK);
-  roosPunt(x, y, c, s, px, py, -12, -1, x1, y1);
-  roosPunt(x, y, c, s, px, py, -20, -8, x2, y2);
-  display.drawLine(x1, y1, x2, y2, GxEPD_BLACK);
-  roosPunt(x, y, c, s, px, py, -16, 0, x1, y1);
-  roosPunt(x, y, c, s, px, py, -22, 0, x2, y2);
-  display.drawLine(x1, y1, x2, y2, GxEPD_BLACK);
+  roosLijn(x, y, c, s, px, py, -5, 1.2, -16, 8.5);
+  roosLijn(x, y, c, s, px, py, -16, 8.5, -22, 4.5);
+  roosLijn(x, y, c, s, px, py, -11, 1.2, -21, 9.0);
+  roosLijn(x, y, c, s, px, py, -21, 9.0, -24, 5.5);
+  roosLijn(x, y, c, s, px, py, -5, -1.2, -16, -8.5);
+  roosLijn(x, y, c, s, px, py, -16, -8.5, -22, -4.5);
+  roosLijn(x, y, c, s, px, py, -11, -1.2, -21, -9.0);
+  roosLijn(x, y, c, s, px, py, -21, -9.0, -24, -5.5);
+  roosLijn(x, y, c, s, px, py, -16, 0, -25, 0);
+  roosLijn(x, y, c, s, px, py, -16, 0.8, -25, 0.8);
 }
 
 void tekenWeer() {
@@ -1422,7 +1432,7 @@ void tekenWeer() {
     display.print(namen[i]);
     tekenBitmapIcoon(100, y + 2, dagCode[i], false, false);
     display.setFont(&FreeSansBold9pt7b);
-    String bereik = heelGetal(dagMin[i]) + "/" + heelGetal(dagMax[i]);
+    String bereik = heelGetal(dagMin[i]) + " / " + heelGetal(dagMax[i]);
     printRechts(bereik, 248, y + 20);
   }
 
@@ -1461,7 +1471,7 @@ void tekenWeer() {
   display.print(windNaam(windGraden.toInt()) + "  " + eenDecimaal(wind) + " km/u");
   display.setCursor(546, 108);
   display.print(windVoluit(windGraden.toInt()));
-  tekenWindroos(664, 188, windGraden.toInt());
+  tekenWindroos(664, 194, windGraden.toInt());
 }
 
 void tekenStand() {
