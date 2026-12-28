@@ -1321,8 +1321,9 @@ void roosLijn(int x, int y, float c, float s, float px, float py, float aLangs, 
 }
 
 void tekenWindroos(int x, int y, int graden) {
-  const int buiten = 42;
-  const int binnen = 31;
+  const int buiten = 48;
+  const int binnen = 36;
+  const float schaal = buiten / 42.0;
   display.drawCircle(x, y, buiten, GxEPD_BLACK);
   display.drawCircle(x, y, buiten - 1, GxEPD_BLACK);
   display.drawCircle(x, y, binnen, GxEPD_BLACK);
@@ -1361,29 +1362,29 @@ void tekenWindroos(int x, int y, int graden) {
   float py = c;
   int x1, y1, x2, y2;
 
-  roosPunt(x, y, c, s, px, py, -16, 0, x1, y1);
-  roosPunt(x, y, c, s, px, py, 11, 0, x2, y2);
+  roosPunt(x, y, c, s, px, py, -16 * schaal, 0, x1, y1);
+  roosPunt(x, y, c, s, px, py, 11 * schaal, 0, x2, y2);
   display.drawLine(x1, y1, x2, y2, GxEPD_BLACK);
   int ox = (fabs(px) >= fabs(py)) ? (px >= 0 ? 1 : -1) : 0;
   int oy = (fabs(py) > fabs(px)) ? (py >= 0 ? 1 : -1) : 0;
   display.drawLine(x1 + ox, y1 + oy, x2 + ox, y2 + oy, GxEPD_BLACK);
 
-  roosLijn(x, y, c, s, px, py, 25, 0, 10, 7.5);
-  roosLijn(x, y, c, s, px, py, 25, 0, 10, -7.5);
-  roosLijn(x, y, c, s, px, py, 10, 7.5, 10, -7.5);
-  roosLijn(x, y, c, s, px, py, 24, 0, 10, 6.6);
-  roosLijn(x, y, c, s, px, py, 24, 0, 10, -6.6);
+  roosLijn(x, y, c, s, px, py, 25 * schaal, 0, 10 * schaal, 7.5 * schaal);
+  roosLijn(x, y, c, s, px, py, 25 * schaal, 0, 10 * schaal, -7.5 * schaal);
+  roosLijn(x, y, c, s, px, py, 10 * schaal, 7.5 * schaal, 10 * schaal, -7.5 * schaal);
+  roosLijn(x, y, c, s, px, py, 24 * schaal, 0, 10 * schaal, 6.6 * schaal);
+  roosLijn(x, y, c, s, px, py, 24 * schaal, 0, 10 * schaal, -6.6 * schaal);
 
-  roosLijn(x, y, c, s, px, py, -5, 1.2, -16, 8.5);
-  roosLijn(x, y, c, s, px, py, -16, 8.5, -22, 4.5);
-  roosLijn(x, y, c, s, px, py, -11, 1.2, -21, 9.0);
-  roosLijn(x, y, c, s, px, py, -21, 9.0, -24, 5.5);
-  roosLijn(x, y, c, s, px, py, -5, -1.2, -16, -8.5);
-  roosLijn(x, y, c, s, px, py, -16, -8.5, -22, -4.5);
-  roosLijn(x, y, c, s, px, py, -11, -1.2, -21, -9.0);
-  roosLijn(x, y, c, s, px, py, -21, -9.0, -24, -5.5);
-  roosLijn(x, y, c, s, px, py, -16, 0, -25, 0);
-  roosLijn(x, y, c, s, px, py, -16, 0.8, -25, 0.8);
+  roosLijn(x, y, c, s, px, py, -5 * schaal, 1.2 * schaal, -16 * schaal, 8.5 * schaal);
+  roosLijn(x, y, c, s, px, py, -16 * schaal, 8.5 * schaal, -22 * schaal, 4.5 * schaal);
+  roosLijn(x, y, c, s, px, py, -11 * schaal, 1.2 * schaal, -21 * schaal, 9.0 * schaal);
+  roosLijn(x, y, c, s, px, py, -21 * schaal, 9.0 * schaal, -24 * schaal, 5.5 * schaal);
+  roosLijn(x, y, c, s, px, py, -5 * schaal, -1.2 * schaal, -16 * schaal, -8.5 * schaal);
+  roosLijn(x, y, c, s, px, py, -16 * schaal, -8.5 * schaal, -22 * schaal, -4.5 * schaal);
+  roosLijn(x, y, c, s, px, py, -11 * schaal, -1.2 * schaal, -21 * schaal, -9.0 * schaal);
+  roosLijn(x, y, c, s, px, py, -21 * schaal, -9.0 * schaal, -24 * schaal, -5.5 * schaal);
+  roosLijn(x, y, c, s, px, py, -16 * schaal, 0, -25 * schaal, 0);
+  roosLijn(x, y, c, s, px, py, -16 * schaal, 0.8 * schaal, -25 * schaal, 0.8 * schaal);
 }
 
 void tekenWeer() {
