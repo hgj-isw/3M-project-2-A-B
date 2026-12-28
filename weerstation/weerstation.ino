@@ -401,13 +401,11 @@ String klokTekst() {
   return String(buffer);
 }
 
-String datumTekst() {
+String dagTekst(int overDagen) {
   struct tm tijd;
   if (!getLocalTime(&tijd, 50)) return "";
   const char* dagen[] = {"zo", "ma", "di", "wo", "do", "vr", "za"};
-  char buffer[16];
-  snprintf(buffer, sizeof(buffer), "%s %02d-%02d", dagen[tijd.tm_wday], tijd.tm_mday, tijd.tm_mon + 1);
-  return String(buffer);
+  return String(dagen[(tijd.tm_wday + overDagen) % 7]);
 }
 
 bool verbindWifi() {
@@ -467,9 +465,8 @@ bool haalWeer() {
     int nMax = leesGetallen(dag, "\"temperature_2m_max\":[", maxs, 3);
     int nMin = leesGetallen(dag, "\"temperature_2m_min\":[", mins, 3);
     dagAantal = min(nCode, min(nMax, nMin));
-    const char* namen[] = {"Vandaag", "Morgen", "Overmorgen"};
     for (int i = 0; i < dagAantal; i++) {
-      dagNaam[i] = namen[i];
+      dagNaam[i] = dagTekst(i);
       dagCode[i] = codes[i].toInt();
       dagMax[i] = maxs[i];
       dagMin[i] = mins[i];
@@ -583,9 +580,26 @@ const unsigned char* icoonVoor(int code, bool groot) {
   return groot ? ICOON_ONWEER_G : ICOON_ONWEER_K;
 }
 
+void tekenIcoonGeschaald(int x, int y, int code, int bron, int doel) {
+  const unsigned char* bmp = icoonVoor(code, bron == 48);
+  int regel = (bron + 7) / 8;
+  for (int py = 0; py < bron; py++) {
+    for (int px = 0; px < bron; px++) {
+      uint8_t waarde = pgm_read_byte(bmp + py * regel + px / 8);
+      if (waarde & (1 << (px & 7))) {
+        int x0 = x + px * doel / bron;
+        int y0 = y + py * doel / bron;
+        int x1 = x + (px + 1) * doel / bron;
+        int y1 = y + (py + 1) * doel / bron;
+        display.fillRect(x0, y0, max(1, x1 - x0), max(1, y1 - y0), GxEPD_BLACK);
+      }
+    }
+  }
+}
+
 void tekenIcoon(int x, int y, int code, bool groot) {
-  int maat = groot ? 48 : 24;
-  display.drawBitmap(x, y, icoonVoor(code, groot), maat, maat, GxEPD_BLACK);
+  if (groot) tekenIcoonGeschaald(x, y, code, 48, 136);
+  else tekenIcoonGeschaald(x, y, code, 48, 32);
 }
 
 void tekenKop(const String& titel) {
@@ -595,7 +609,7 @@ void tekenKop(const String& titel) {
   display.setCursor(14, 24);
   display.print(titel);
   display.setFont(&FreeSansBold9pt7b);
-  String rechts = klokTekst() + "  " + datumTekst();
+  String rechts = klokTekst() + "  " + dagTekst(0);
   int16_t x1, y1;
   uint16_t w, h;
   display.getTextBounds(rechts, 0, 22, &x1, &y1, &w, &h);
@@ -605,24 +619,36 @@ void tekenKop(const String& titel) {
 }
 
 void tekenWindroos(int x, int y, int graden) {
-  display.drawCircle(x, y, 24, GxEPD_BLACK);
+  display.drawCircle(x, y, 30, GxEPD_BLACK);
+  display.drawCircle(x, y, 29, GxEPD_BLACK);
+  display.drawCircle(x, y, 18, GxEPD_BLACK);
+  for (int i = 0; i < 8; i++) {
+    float hoek = i * PI / 4.0 - PI / 2.0;
+    int binnen = (i % 2 == 0) ? 22 : 25;
+    display.drawLine(x + cos(hoek) * binnen, y + sin(hoek) * binnen,
+                     x + cos(hoek) * 30, y + sin(hoek) * 30, GxEPD_BLACK);
+  }
   display.setFont(&FreeSansBold9pt7b);
-  display.setCursor(x - 4, y - 28);
+  display.setCursor(x - 4, y - 36);
   display.print("N");
-  display.setCursor(x - 4, y + 36);
+  display.setCursor(x - 4, y + 46);
   display.print("Z");
-  display.setCursor(x + 28, y + 4);
+  display.setCursor(x + 36, y + 4);
   display.print("O");
-  display.setCursor(x - 38, y + 4);
+  display.setCursor(x - 46, y + 4);
   display.print("W");
+
   float rad = (graden - 90) * PI / 180.0;
-  int x2 = x + cos(rad) * 15;
-  int y2 = y + sin(rad) * 15;
-  display.drawLine(x, y, x2, y2, GxEPD_BLACK);
-  display.fillCircle(x, y, 2, GxEPD_BLACK);
+  int x2 = x + cos(rad) * 22;
+  int y2 = y + sin(rad) * 22;
+  int x3 = x - cos(rad) * 10;
+  int y3 = y - sin(rad) * 10;
+  display.drawLine(x3, y3, x2, y2, GxEPD_BLACK);
+  display.drawLine(x3 + 1, y3, x2 + 1, y2, GxEPD_BLACK);
+  display.fillCircle(x, y, 3, GxEPD_BLACK);
   display.fillTriangle(x2, y2,
-                       x2 - cos(rad - 0.45) * 7, y2 - sin(rad - 0.45) * 7,
-                       x2 - cos(rad + 0.45) * 7, y2 - sin(rad + 0.45) * 7,
+                       x2 - cos(rad - 0.42) * 9, y2 - sin(rad - 0.42) * 9,
+                       x2 - cos(rad + 0.42) * 9, y2 - sin(rad + 0.42) * 9,
                        GxEPD_BLACK);
 }
 
@@ -630,56 +656,67 @@ void tekenWeer() {
   display.fillScreen(GxEPD_WHITE);
   tekenKop(PLAATS);
 
-  display.drawLine(230, 38, 230, 176, GxEPD_BLACK);
-  display.drawLine(520, 38, 520, 176, GxEPD_BLACK);
-  display.drawLine(12, 176, 780, 176, GxEPD_BLACK);
-  display.drawLine(396, 176, 396, 262, GxEPD_BLACK);
+  display.drawLine(210, 38, 210, 168, GxEPD_BLACK);
+  display.drawLine(500, 38, 500, 168, GxEPD_BLACK);
+  display.drawLine(12, 176, 250, 176, GxEPD_BLACK);
+  display.drawLine(470, 176, 780, 176, GxEPD_BLACK);
+  display.drawLine(250, 176, 250, 262, GxEPD_BLACK);
+  display.drawLine(500, 176, 500, 262, GxEPD_BLACK);
 
   display.setFont(&FreeSansBold24pt7b);
-  display.setCursor(18, 78);
+  display.setTextSize(2);
+  int16_t tx1, ty1;
+  uint16_t tw, th;
+  display.getTextBounds(temp, 0, 92, &tx1, &ty1, &tw, &th);
+  display.setCursor(12, 92);
   display.print(temp);
-  display.print(" C");
+  display.setTextSize(1);
   display.setFont(&FreeSansBold12pt7b);
-  display.setCursor(18, 112);
-  display.print("Voelt " + gevoel + " C");
-  display.setCursor(18, 140);
+  display.setCursor(16 + tw, 78);
+  display.print("C");
+  display.setFont(&FreeSansBold9pt7b);
+  display.setCursor(16, 122);
+  display.print("Gevoel " + gevoel + " C");
+  display.setCursor(16, 142);
   display.print("Vocht " + vocht + "%");
 
-  tekenIcoon(348, 52, weerCode, true);
+  tekenIcoon(287, 44, weerCode, true);
   display.setFont(&FreeSansBold12pt7b);
   int16_t x1, y1; uint16_t w, h;
   display.getTextBounds(weerTekst, 0, 0, &x1, &y1, &w, &h);
-  display.setCursor(375 - w / 2, 128);
+  display.setCursor(355 - w / 2, 214);
   display.print(weerTekst);
 
   display.setFont(&FreeSansBold18pt7b);
-  display.setCursor(540, 62);
+  display.setCursor(516, 62);
   display.print(String(windkracht(wind.toFloat())) + " Bft");
-  display.setFont(&FreeSansBold12pt7b);
-  display.setCursor(540, 88);
-  display.print(windNaam(windGraden.toInt()) + "  " + wind + " km/u");
-  tekenWindroos(650, 128, windGraden.toInt());
+  display.setFont(&FreeSansBold9pt7b);
+  display.setCursor(516, 84);
+  display.print(windNaam(windGraden.toInt()));
+  display.setCursor(516, 102);
+  display.print(wind + " km/u");
+  tekenWindroos(680, 108, windGraden.toInt());
 
   display.setFont(&FreeSansBold9pt7b);
-  display.setCursor(16, 190);
-  display.print("Komende 3 uur");
+  display.setCursor(14, 192);
+  display.print("3 uur");
   for (int i = 0; i < uurAantal; i++) {
-    int x = 18 + i * 124;
-    tekenIcoon(x, 198, uurCode[i], false);
-    display.setCursor(x + 30, 210);
+    int x = 14 + i * 78;
+    tekenIcoon(x, 200, uurCode[i], false);
+    display.setCursor(x, 246);
     display.print(uurTijd[i]);
-    display.setCursor(x + 30, 226);
+    display.setCursor(x, 260);
     display.print(uurTemp[i] + " C");
   }
 
-  display.setCursor(410, 190);
-  display.print("Komende 3 dagen");
+  display.setCursor(512, 192);
+  display.print("3 dagen");
   for (int i = 0; i < dagAantal; i++) {
-    int x = 410 + i * 124;
-    tekenIcoon(x, 198, dagCode[i], false);
-    display.setCursor(x + 30, 210);
+    int x = 512 + i * 90;
+    tekenIcoon(x, 200, dagCode[i], false);
+    display.setCursor(x, 246);
     display.print(dagNaam[i]);
-    display.setCursor(x + 30, 226);
+    display.setCursor(x, 260);
     display.print(dagMax[i] + "/" + dagMin[i]);
   }
 }
